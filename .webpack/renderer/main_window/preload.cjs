@@ -154,7 +154,7 @@ eval("{/** @typedef {\"info\" | \"warning\" | \"error\"} LogLevel */\n\n/** @typ
 () {
 
 "use strict";
-eval("{\n//oxlint-disable eslint-plugin-unicorn/no-empty-file\n// See the Electron documentation for details on how to use preload scripts:\n// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts\n//# sourceURL=[module]\n//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiLi9zcmMvcHJlbG9hZC50cyIsIm1hcHBpbmdzIjoiO0FBQUEsb0RBQW9EO0FBQ3BELDRFQUE0RTtBQUM1RSxnRkFBZ0YiLCJzb3VyY2VzIjpbIndlYnBhY2s6Ly9rYWxwLy4vc3JjL3ByZWxvYWQudHM/MDU2YSJdLCJzb3VyY2VzQ29udGVudCI6WyIvL294bGludC1kaXNhYmxlIGVzbGludC1wbHVnaW4tdW5pY29ybi9uby1lbXB0eS1maWxlXG4vLyBTZWUgdGhlIEVsZWN0cm9uIGRvY3VtZW50YXRpb24gZm9yIGRldGFpbHMgb24gaG93IHRvIHVzZSBwcmVsb2FkIHNjcmlwdHM6XG4vLyBodHRwczovL3d3dy5lbGVjdHJvbmpzLm9yZy9kb2NzL2xhdGVzdC90dXRvcmlhbC9wcm9jZXNzLW1vZGVsI3ByZWxvYWQtc2NyaXB0c1xuIl0sIm5hbWVzIjpbXSwic291cmNlUm9vdCI6IiJ9\n//# sourceURL=webpack-internal:///./src/preload.ts\n\n}");
+eval("{\n//oxlint-disable eslint-plugin-unicorn/no-empty-file\n// See the Electron documentation for details on how to use preload scripts:\n// https://www.electronjs.org/docs/latest/tutorial/process-model#preload-scripts\nconsole.log('Preload script loaded');\n//# sourceURL=[module]\n//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoiLi9zcmMvcHJlbG9hZC50cyIsIm1hcHBpbmdzIjoiO0FBQUEsb0RBQW9EO0FBQ3BELDRFQUE0RTtBQUM1RSxnRkFBZ0Y7QUFDaEYsT0FBTyxDQUFDLEdBQUcsQ0FBQyx1QkFBdUIsQ0FBQyxDQUFDIiwic291cmNlcyI6WyJ3ZWJwYWNrOi8va2FscC8uL3NyYy9wcmVsb2FkLnRzPzA1NmEiXSwic291cmNlc0NvbnRlbnQiOlsiLy9veGxpbnQtZGlzYWJsZSBlc2xpbnQtcGx1Z2luLXVuaWNvcm4vbm8tZW1wdHktZmlsZVxuLy8gU2VlIHRoZSBFbGVjdHJvbiBkb2N1bWVudGF0aW9uIGZvciBkZXRhaWxzIG9uIGhvdyB0byB1c2UgcHJlbG9hZCBzY3JpcHRzOlxuLy8gaHR0cHM6Ly93d3cuZWxlY3Ryb25qcy5vcmcvZG9jcy9sYXRlc3QvdHV0b3JpYWwvcHJvY2Vzcy1tb2RlbCNwcmVsb2FkLXNjcmlwdHNcbmNvbnNvbGUubG9nKCdQcmVsb2FkIHNjcmlwdCBsb2FkZWQnKTsiXSwibmFtZXMiOltdLCJzb3VyY2VSb290IjoiIn0=\n//# sourceURL=webpack-internal:///./src/preload.ts\n\n}");
 
 /***/ },
 
@@ -242,7 +242,7 @@ module.exports = require("events");
 /******/ 	__webpack_require__.hmrF = () => ("main_window." + __webpack_require__.h() + ".hot-update.json");
 /******/ 	
 /******/ 	/* webpack/runtime/getFullHash */
-/******/ 	__webpack_require__.h = () => ("4e643fbab4cc19ee85fd");
+/******/ 	__webpack_require__.h = () => ("0a983628f923bf6f65fa");
 /******/ 	
 /******/ 	/* webpack/runtime/hasOwnProperty shorthand */
 /******/ 	__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop));
