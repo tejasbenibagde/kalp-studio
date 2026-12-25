@@ -15,7 +15,9 @@ const createWindow = (): void => {
   const mainWindow = new BrowserWindow({
     height: 600,
     width: 800,
-    icon: nativeImage.createFromPath(path.join(app.getAppPath(), 'src', 'favicon.ico')),
+    icon: nativeImage.createFromPath(
+      path.join(app.getAppPath(), 'src', 'favicon.ico'),
+    ),
     webPreferences: {
       preload: MAIN_WINDOW_PRELOAD_WEBPACK_ENTRY,
     },

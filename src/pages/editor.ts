@@ -74,7 +74,7 @@ export function renderEditorPage(
 
   const dimsLabel = document.createElement('span');
   dimsLabel.className = 'canvas-dims';
-  dimsLabel.textContent = `${width} x ${height} px`;
+  dimsLabel.textContent = `${width} × ${height} px`;
 
   const undoBtn = document.createElement('button');
   undoBtn.type = 'button';
@@ -114,6 +114,8 @@ export function renderEditorPage(
   const painter = new Canvas({
     canvas: canvasEl,
     document: { width, height },
+    cssSizing: 'responsive',
+    willReadFrequently: true,
     pressureSimulation: true,
     brush: {
       size: 8,
@@ -124,6 +126,34 @@ export function renderEditorPage(
       stabilizer: 0.2,
     },
   });
+
+  let lastWidth = '';
+  const syncFrameSize = (): void => {
+    if (stage.clientWidth === 0 || stage.clientHeight === 0) {
+      return;
+    }
+    const style = window.getComputedStyle(stage);
+    const padX =
+      Number.parseFloat(style.paddingLeft || '0') +
+      Number.parseFloat(style.paddingRight || '0');
+    const padY =
+      Number.parseFloat(style.paddingTop || '0') +
+      Number.parseFloat(style.paddingBottom || '0');
+    const availW = Math.max(1, stage.clientWidth - padX);
+    const availH = Math.max(1, stage.clientHeight - padY);
+    const scale = Math.min(availW / width, availH / height, 1);
+    const nextWidth = `${Math.max(1, Math.floor(width * scale))}px`;
+    if (nextWidth !== lastWidth) {
+      lastWidth = nextWidth;
+      frame.style.width = nextWidth;
+      painter.applyDisplaySize('responsive');
+    }
+  };
+
+  syncFrameSize();
+
+  const resizeObserver = new ResizeObserver(syncFrameSize);
+  resizeObserver.observe(stage);
 
   const handleBrushClick = (): void => {
     painter.setEraser(false);
@@ -168,6 +198,7 @@ export function renderEditorPage(
   clearBtn.addEventListener('click', handleClear);
 
   return () => {
+    resizeObserver.disconnect();
     brushBtn.removeEventListener('click', handleBrushClick);
     eraserBtn.removeEventListener('click', handleEraserClick);
     colorInput.removeEventListener('input', handleColorInput);
