@@ -36,22 +36,21 @@ const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
 const ROTATE_STEP_DEG = 15;
 
+const ROTATE_DRAG_SENSITIVITY = 0.4;
+
 const SHORTCUTS: readonly ShortcutDef[] = [
   { label: 'Zoom in', key: '+' },
   { label: 'Zoom out', key: '-' },
   { label: 'Fit to screen', key: '0' },
   { label: 'Actual size (100%)', key: '1' },
-  { label: 'Rotate right 15°', key: 'R' },
-  { label: 'Rotate left 15°', key: 'Shift + R' },
+  { label: 'Rotate canvas', key: 'Ctrl/Cmd + Space + Drag' },
   { label: 'Flip horizontal', key: 'H' },
   { label: 'Flip vertical', key: 'V' },
   { label: 'Pan canvas', key: 'Space + Drag' },
-  { label: 'Reset view', key: '\\' },
   { label: 'Brush tool', key: 'B' },
   { label: 'Eraser tool', key: 'E' },
-  { label: 'Brush size', key: '[ / ]' },
   { label: 'Undo', key: 'Ctrl/Cmd + Z' },
-  { label: 'Redo', key: 'Ctrl/Cmd + Shift + Z' },
+  { label: 'Redo', key: 'Ctrl/Cmd + Y' },
   { label: 'Toggle shortcuts', key: '?' },
 ];
 
@@ -179,7 +178,7 @@ export function renderEditorPage(
   redoBtn.type = 'button';
   redoBtn.className = 'action-btn';
   redoBtn.textContent = 'Redo';
-  redoBtn.title = 'Redo (Ctrl/Cmd + Shift + Z)';
+  redoBtn.title = 'Redo (Ctrl/Cmd + Y)';
 
   const clearBtn = document.createElement('button');
   clearBtn.type = 'button';
@@ -287,21 +286,22 @@ export function renderEditorPage(
   const rotateLeftBtn = document.createElement('button');
   rotateLeftBtn.type = 'button';
   rotateLeftBtn.className = 'view-btn view-btn--icon';
-  rotateLeftBtn.title = 'Rotate left 15° (Shift + R)';
+  rotateLeftBtn.title = 'Rotate left 15°';
   rotateLeftBtn.setAttribute('aria-label', 'Rotate left 15 degrees');
   rotateLeftBtn.append(createIcon('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5'));
 
   const rotateReadout = document.createElement('button');
   rotateReadout.type = 'button';
   rotateReadout.className = 'view-readout';
-  rotateReadout.title = 'Reset rotation to 0°';
+  rotateReadout.title =
+    'Reset rotation to 0° (Ctrl/Cmd + Space + Drag to rotate)';
   rotateReadout.setAttribute('aria-label', 'Reset rotation to 0 degrees');
   rotateReadout.textContent = '0°';
 
   const rotateRightBtn = document.createElement('button');
   rotateRightBtn.type = 'button';
   rotateRightBtn.className = 'view-btn view-btn--icon';
-  rotateRightBtn.title = 'Rotate right 15° (R)';
+  rotateRightBtn.title = 'Rotate right 15°';
   rotateRightBtn.setAttribute('aria-label', 'Rotate right 15 degrees');
   rotateRightBtn.append(createIcon('M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5'));
 
@@ -341,7 +341,7 @@ export function renderEditorPage(
   resetBtn.type = 'button';
   resetBtn.className = 'view-btn';
   resetBtn.textContent = 'Reset';
-  resetBtn.title = 'Reset view (\\)';
+  resetBtn.title = 'Reset view';
 
   const shortcutsBtn = document.createElement('button');
   shortcutsBtn.type = 'button';
@@ -394,12 +394,27 @@ export function renderEditorPage(
 
   let initializedFit = false;
   let isSpaceHeld = false;
-  let isPanning = false;
+  let isModHeld = false;
+  let dragMode: 'none' | 'pan' | 'rotate' = 'none';
   let panPointerId: number | null = null;
   let panStartX = 0;
   let panStartY = 0;
   let panOriginX = 0;
   let panOriginY = 0;
+  let rotateOriginDeg = 0;
+
+  const syncDragCursor = (): void => {
+    stage.classList.toggle('is-panning', dragMode === 'pan');
+    stage.classList.toggle('is-rotating', dragMode === 'rotate');
+    stage.classList.toggle(
+      'is-rotate-ready',
+      dragMode === 'none' && isSpaceHeld && isModHeld,
+    );
+    stage.classList.toggle(
+      'is-pan-ready',
+      dragMode === 'none' && isSpaceHeld && !isModHeld,
+    );
+  };
 
   const getViewportCenter = (): {
     cx: number;
@@ -593,37 +608,46 @@ export function renderEditorPage(
     zoomAtPoint(view.zoom * factor, e.clientX, e.clientY);
   };
 
-  // Panning via Space + Drag or middle mouse button
+  // Panning via Space + Drag (or middle mouse button) and rotating via Ctrl/Cmd + Space + Drag
   const handlePanPointerDown = (e: PointerEvent): void => {
-    const shouldPan = isSpaceHeld || e.button === 1;
-    if (!shouldPan) {
+    const shouldRotate = isSpaceHeld && (e.ctrlKey || e.metaKey || isModHeld);
+    const shouldPan = !shouldRotate && (isSpaceHeld || e.button === 1);
+    if (!shouldRotate && !shouldPan) {
       return;
     }
     e.preventDefault();
     e.stopPropagation();
-    isPanning = true;
+    dragMode = shouldRotate ? 'rotate' : 'pan';
     panPointerId = e.pointerId;
     panStartX = e.clientX;
     panStartY = e.clientY;
     panOriginX = view.panX;
     panOriginY = view.panY;
-    stage.classList.add('is-panning');
+    rotateOriginDeg = view.rotationDeg;
+    syncDragCursor();
     viewport.setPointerCapture(e.pointerId);
   };
 
   const handlePanPointerMove = (e: PointerEvent): void => {
-    if (!isPanning || e.pointerId !== panPointerId) {
+    if (dragMode === 'none' || e.pointerId !== panPointerId) {
       return;
     }
     e.preventDefault();
     e.stopPropagation();
-    view.panX = panOriginX + (e.clientX - panStartX);
-    view.panY = panOriginY + (e.clientY - panStartY);
+    if (dragMode === 'rotate') {
+      const deltaX = e.clientX - panStartX;
+      view.rotationDeg = normalizeAngle(
+        rotateOriginDeg + deltaX * ROTATE_DRAG_SENSITIVITY,
+      );
+    } else {
+      view.panX = panOriginX + (e.clientX - panStartX);
+      view.panY = panOriginY + (e.clientY - panStartY);
+    }
     applyView();
   };
 
   const endPan = (e?: PointerEvent): void => {
-    if (!isPanning) {
+    if (dragMode === 'none') {
       return;
     }
     if (e && panPointerId !== null && e.pointerId !== panPointerId) {
@@ -632,9 +656,9 @@ export function renderEditorPage(
     if (panPointerId !== null && viewport.hasPointerCapture(panPointerId)) {
       viewport.releasePointerCapture(panPointerId);
     }
-    isPanning = false;
+    dragMode = 'none';
     panPointerId = null;
-    stage.classList.remove('is-panning');
+    syncDragCursor();
   };
 
   const handleKeyDown = (e: KeyboardEvent): void => {
@@ -645,12 +669,17 @@ export function renderEditorPage(
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
 
+    if (e.key === 'Control' || e.key === 'Meta') {
+      isModHeld = true;
+      syncDragCursor();
+      return;
+    }
+
     if (e.code === 'Space') {
       e.preventDefault();
-      if (!isSpaceHeld) {
-        isSpaceHeld = true;
-        stage.classList.add('is-pan-ready');
-      }
+      isSpaceHeld = true;
+      isModHeld = mod;
+      syncDragCursor();
       return;
     }
 
@@ -659,13 +688,9 @@ export function renderEditorPage(
       return;
     }
 
-    if (mod && key === 'z') {
+    if (mod && key === 'z' && !e.shiftKey) {
       e.preventDefault();
-      if (e.shiftKey) {
-        painter.redo();
-      } else {
-        painter.undo();
-      }
+      painter.undo();
       return;
     }
 
@@ -699,39 +724,37 @@ export function renderEditorPage(
 
     if (key === '1') {
       setActualSize();
-    } else if (key === 'r') {
-      rotateBy(e.shiftKey ? -ROTATE_STEP_DEG : ROTATE_STEP_DEG);
     } else if (key === 'h') {
       toggleFlipH();
     } else if (key === 'v') {
       toggleFlipV();
-    } else if (key === '\\') {
-      resetView();
     } else if (key === 'b') {
       setBrushMode(false);
     } else if (key === 'e') {
       setBrushMode(true);
-    } else if (key === '[') {
-      setBrushSize(Number.parseInt(sizeInput.value, 10) - 2);
-    } else if (key === ']') {
-      setBrushSize(Number.parseInt(sizeInput.value, 10) + 2);
     } else if (e.key === '?') {
       toggleShortcuts();
     }
   };
 
   const handleKeyUp = (e: KeyboardEvent): void => {
+    if (e.key === 'Control' || e.key === 'Meta') {
+      isModHeld = false;
+      syncDragCursor();
+      return;
+    }
     if (e.code === 'Space') {
       isSpaceHeld = false;
-      stage.classList.remove('is-pan-ready');
       endPan();
+      syncDragCursor();
     }
   };
 
   const handleWindowBlur = (): void => {
     isSpaceHeld = false;
-    stage.classList.remove('is-pan-ready');
+    isModHeld = false;
     endPan();
+    syncDragCursor();
   };
 
   const handleDocumentClick = (e: MouseEvent): void => {

@@ -478,6 +478,13 @@ input:focus-visible {
   cursor: grabbing;
 }
 
+.editor-stage.is-rotate-ready .stage-viewport,
+.editor-stage.is-rotate-ready .editor-canvas,
+.editor-stage.is-rotating .stage-viewport,
+.editor-stage.is-rotating .editor-canvas {
+  cursor: ew-resize;
+}
+
 .canvas-frame {
   box-sizing: content-box;
   flex: 0 0 auto;
