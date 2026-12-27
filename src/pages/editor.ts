@@ -5,6 +5,30 @@ export interface EditorDimensions {
   height: number;
 }
 
+export interface EditorActions {
+  undo: () => void;
+  redo: () => void;
+  clear: () => void;
+  setBrush: () => void;
+  setEraser: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fit: () => void;
+  actualSize: () => void;
+  rotateLeft: () => void;
+  rotateRight: () => void;
+  resetRotation: () => void;
+  flipH: () => void;
+  flipV: () => void;
+  resetView: () => void;
+  toggleShortcuts: () => void;
+}
+
+export interface EditorPageHandle {
+  actions: EditorActions;
+  destroy: () => void;
+}
+
 interface ViewState {
   zoom: number;
   rotationDeg: number;
@@ -98,7 +122,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function renderEditorPage(
   container: HTMLElement,
   dimensions: EditorDimensions,
-): () => void {
+): EditorPageHandle {
   const { width, height } = dimensions;
 
   const page = document.createElement('section');
@@ -431,8 +455,8 @@ export function renderEditorPage(
     const availW = Math.max(1, vpRect.width - padL - padR);
     const availH = Math.max(1, vpRect.height - padT - padB);
     return {
-      cx: vpRect.left + padL + availW / 2 + view.panX,
-      cy: vpRect.top + padT + availH / 2 + view.panY,
+      cx: vpRect.left + vpRect.width / 2 + view.panX,
+      cy: vpRect.top + vpRect.height / 2 + view.panY,
       availW,
       availH,
     };
@@ -451,7 +475,7 @@ export function renderEditorPage(
   const applyView = (): void => {
     const sx = view.zoom * (view.flipX ? -1 : 1);
     const sy = view.zoom * (view.flipY ? -1 : 1);
-    frame.style.transform = `translate(${view.panX}px, ${view.panY}px) rotate(${view.rotationDeg}deg) scale(${sx}, ${sy})`;
+    frame.style.transform = `translate(-50%, -50%) translate(${view.panX}px, ${view.panY}px) rotate(${view.rotationDeg}deg) scale(${sx}, ${sy})`;
     zoomReadout.textContent = `${Math.round(view.zoom * 100)}%`;
     const roundedAngle = Math.round(view.rotationDeg);
     rotateReadout.textContent = `${roundedAngle}°`;
@@ -820,43 +844,63 @@ export function renderEditorPage(
   window.addEventListener('blur', handleWindowBlur);
   document.addEventListener('click', handleDocumentClick);
 
-  return () => {
-    resizeObserver.disconnect();
-    brushBtn.removeEventListener('click', handleBrushClick);
-    eraserBtn.removeEventListener('click', handleEraserClick);
-    colorInput.removeEventListener('input', handleColorInput);
-    sizeInput.removeEventListener('input', handleSizeInput);
-    undoBtn.removeEventListener('click', handleUndo);
-    redoBtn.removeEventListener('click', handleRedo);
-    clearBtn.removeEventListener('click', handleClear);
+  return {
+    actions: {
+      undo: handleUndo,
+      redo: handleRedo,
+      clear: handleClear,
+      setBrush: handleBrushClick,
+      setEraser: handleEraserClick,
+      zoomIn: stepZoomIn,
+      zoomOut: stepZoomOut,
+      fit: fitToScreen,
+      actualSize: setActualSize,
+      rotateLeft: handleRotateLeft,
+      rotateRight: handleRotateRight,
+      resetRotation,
+      flipH: toggleFlipH,
+      flipV: toggleFlipV,
+      resetView,
+      toggleShortcuts: handleShortcutsClick,
+    },
+    destroy: () => {
+      resizeObserver.disconnect();
+      brushBtn.removeEventListener('click', handleBrushClick);
+      eraserBtn.removeEventListener('click', handleEraserClick);
+      colorInput.removeEventListener('input', handleColorInput);
+      sizeInput.removeEventListener('input', handleSizeInput);
+      undoBtn.removeEventListener('click', handleUndo);
+      redoBtn.removeEventListener('click', handleRedo);
+      clearBtn.removeEventListener('click', handleClear);
 
-    zoomOutBtn.removeEventListener('click', stepZoomOut);
-    zoomReadout.removeEventListener('click', setActualSize);
-    zoomInBtn.removeEventListener('click', stepZoomIn);
-    fitBtn.removeEventListener('click', fitToScreen);
-    rotateLeftBtn.removeEventListener('click', handleRotateLeft);
-    rotateReadout.removeEventListener('click', resetRotation);
-    rotateRightBtn.removeEventListener('click', handleRotateRight);
-    flipHBtn.removeEventListener('click', toggleFlipH);
-    flipVBtn.removeEventListener('click', toggleFlipV);
-    resetBtn.removeEventListener('click', resetView);
-    shortcutsBtn.removeEventListener('click', handleShortcutsClick);
+      zoomOutBtn.removeEventListener('click', stepZoomOut);
+      zoomReadout.removeEventListener('click', setActualSize);
+      zoomInBtn.removeEventListener('click', stepZoomIn);
+      fitBtn.removeEventListener('click', fitToScreen);
+      rotateLeftBtn.removeEventListener('click', handleRotateLeft);
+      rotateReadout.removeEventListener('click', resetRotation);
+      rotateRightBtn.removeEventListener('click', handleRotateRight);
+      flipHBtn.removeEventListener('click', toggleFlipH);
+      flipVBtn.removeEventListener('click', toggleFlipV);
+      resetBtn.removeEventListener('click', resetView);
+      shortcutsBtn.removeEventListener('click', handleShortcutsClick);
 
-    viewport.removeEventListener('wheel', handleWheel);
-    viewport.removeEventListener('pointerdown', handlePanPointerDown, {
-      capture: true,
-    });
-    viewport.removeEventListener('pointermove', handlePanPointerMove, {
-      capture: true,
-    });
-    viewport.removeEventListener('pointerup', endPan, { capture: true });
-    viewport.removeEventListener('pointercancel', endPan, { capture: true });
-    window.removeEventListener('keydown', handleKeyDown);
-    window.removeEventListener('keyup', handleKeyUp);
-    window.removeEventListener('blur', handleWindowBlur);
-    document.removeEventListener('click', handleDocumentClick);
+      viewport.removeEventListener('wheel', handleWheel);
+      viewport.removeEventListener('pointerdown', handlePanPointerDown, {
+        capture: true,
+      });
+      viewport.removeEventListener('pointermove', handlePanPointerMove, {
+        capture: true,
+      });
+      viewport.removeEventListener('pointerup', endPan, { capture: true });
+      viewport.removeEventListener('pointercancel', endPan, { capture: true });
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleWindowBlur);
+      document.removeEventListener('click', handleDocumentClick);
 
-    painter.destroy();
-    page.remove();
+      painter.destroy();
+      page.remove();
+    },
   };
 }

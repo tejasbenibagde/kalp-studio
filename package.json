@@ -40,7 +40,8 @@
     "oxlint": "^1.99.0",
     "style-loader": "^3.3.4",
     "ts-loader": "^9.6.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6"
   },
   "dependencies": {
     "electron-squirrel-startup": "^1.0.1",

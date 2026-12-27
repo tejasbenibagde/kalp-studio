@@ -1,5 +1,6 @@
 import './index.css';
-import { renderEditorPage } from './pages/editor';
+import { createMenuBar, type MenuCommand } from './menu';
+import { renderEditorPage, type EditorActions } from './pages/editor';
 import { renderHomePage } from './pages/home';
 import {
   navigateTo,
@@ -7,66 +8,6 @@ import {
   subscribeRoute,
   type RouteState,
 } from './router';
-
-function createTopBar(): {
-  header: HTMLElement;
-  updateActive: (route: RouteState) => void;
-} {
-  const header = document.createElement('header');
-  header.className = 'topbar';
-
-  const brand = document.createElement('a');
-  brand.className = 'brand';
-  brand.href = '#/';
-  brand.textContent = 'KALP Studio';
-
-  const nav = document.createElement('nav');
-  nav.className = 'nav-links';
-  nav.setAttribute('aria-label', 'Primary navigation');
-
-  const homeLink = document.createElement('a');
-  homeLink.className = 'nav-link';
-  homeLink.href = '#/';
-  homeLink.textContent = 'Home';
-
-  const editorLink = document.createElement('a');
-  editorLink.className = 'nav-link';
-  editorLink.href = '#/editor';
-  editorLink.textContent = 'Editor';
-
-  nav.append(homeLink, editorLink);
-
-  const action = document.createElement('button');
-  action.type = 'button';
-  action.className = 'topbar-action';
-
-  let currentRoute: RouteState = { name: 'home', width: 1280, height: 720 };
-
-  action.addEventListener('click', () => {
-    navigateTo(currentRoute.name === 'home' ? '/editor' : '/');
-  });
-
-  header.append(brand, nav, action);
-
-  const updateActive = (route: RouteState): void => {
-    currentRoute = route;
-    if (route.name === 'home') {
-      homeLink.setAttribute('aria-current', 'page');
-      editorLink.removeAttribute('aria-current');
-      action.textContent = 'Open Editor';
-      action.className = 'topbar-action';
-      document.title = 'KALP Studio';
-    } else {
-      editorLink.setAttribute('aria-current', 'page');
-      homeLink.removeAttribute('aria-current');
-      action.textContent = 'Back to Home';
-      action.className = 'topbar-action topbar-action--secondary';
-      document.title = 'Editor · KALP Studio';
-    }
-  };
-
-  return { header, updateActive };
-}
 
 function mountApp(): void {
   const root = document.getElementById('app');
@@ -77,28 +18,116 @@ function mountApp(): void {
   const shell = document.createElement('div');
   shell.className = 'app-shell';
 
-  const { header, updateActive } = createTopBar();
+  const hasNativeMenu = Boolean(window.kalpMenu);
+  if (hasNativeMenu) {
+    shell.classList.add('is-native-menu');
+  }
+
   const main = document.createElement('main');
   main.className = 'app-main';
 
-  shell.append(header, main);
+  let cleanupPage: (() => void) | null = null;
+  let editorActions: EditorActions | null = null;
+
+  const handleCommand = (command: MenuCommand): void => {
+    switch (command) {
+      case 'nav:home':
+        navigateTo('/');
+        break;
+      case 'nav:editor':
+        navigateTo('/editor');
+        break;
+      case 'file:new-landscape':
+        navigateTo('/editor?w=1280&h=720');
+        break;
+      case 'file:new-square':
+        navigateTo('/editor?w=1024&h=1024');
+        break;
+      case 'file:new-portrait':
+        navigateTo('/editor?w=900&h=1200');
+        break;
+      case 'file:clear':
+        editorActions?.clear();
+        break;
+      case 'edit:undo':
+        editorActions?.undo();
+        break;
+      case 'edit:redo':
+        editorActions?.redo();
+        break;
+      case 'edit:brush':
+        editorActions?.setBrush();
+        break;
+      case 'edit:eraser':
+        editorActions?.setEraser();
+        break;
+      case 'view:zoom-in':
+        editorActions?.zoomIn();
+        break;
+      case 'view:zoom-out':
+        editorActions?.zoomOut();
+        break;
+      case 'view:fit':
+        editorActions?.fit();
+        break;
+      case 'view:actual-size':
+        editorActions?.actualSize();
+        break;
+      case 'view:rotate-left':
+        editorActions?.rotateLeft();
+        break;
+      case 'view:rotate-right':
+        editorActions?.rotateRight();
+        break;
+      case 'view:reset-rotation':
+        editorActions?.resetRotation();
+        break;
+      case 'view:flip-h':
+        editorActions?.flipH();
+        break;
+      case 'view:flip-v':
+        editorActions?.flipV();
+        break;
+      case 'view:reset':
+        editorActions?.resetView();
+        break;
+      case 'view:shortcuts':
+        editorActions?.toggleShortcuts();
+        break;
+    }
+  };
+
+  const menuBar = hasNativeMenu ? null : createMenuBar(handleCommand);
+  if (menuBar) {
+    shell.append(menuBar.element);
+  }
+  shell.append(main);
   root.replaceChildren(shell);
 
-  let cleanupPage: (() => void) | null = null;
+  window.kalpMenu?.onCommand(handleCommand);
 
   const renderRoute = (route: RouteState): void => {
     if (cleanupPage) {
       cleanupPage();
       cleanupPage = null;
     }
-    updateActive(route);
+    editorActions = null;
+
     if (route.name === 'editor') {
-      cleanupPage = renderEditorPage(main, {
+      shell.classList.add('is-editor');
+      document.title = 'Editor · KALP Studio';
+      const handle = renderEditorPage(main, {
         width: route.width,
         height: route.height,
       });
+      editorActions = handle.actions;
+      cleanupPage = handle.destroy;
+      menuBar?.setEditorActive(true);
     } else {
+      shell.classList.remove('is-editor');
+      document.title = 'KALP Studio';
       cleanupPage = renderHomePage(main);
+      menuBar?.setEditorActive(false);
     }
   };
 
